@@ -1,0 +1,46 @@
+# Root / OS / editors
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# Python virtualenv (monorepo root)
+.venv/
+venv/
+
+# Env / secrets
+.env
+**/.env
+!.env.example
+!**/.env.example
+
+# Logs
+*.log
+logs/
+
+# Frontend
+frontend/node_modules/
+frontend/dist/
+frontend/dist-ssr/
+
+# Backend
+backend/__pycache__/
+backend/**/__pycache__/
+backend/*.py[cod]
+backend/**/*.py[cod]
+backend/*.egg-info/
+backend/.eggs/
+backend/db.sqlite3
+backend/**/*.sqlite3
+backend/.pytest_cache/
+backend/.mypy_cache/
+backend/.coverage
+backend/htmlcov/
+backend/dist/
+backend/build/
+
+# Misc
+*.local

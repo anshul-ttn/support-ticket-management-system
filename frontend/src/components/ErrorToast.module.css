@@ -1,0 +1,85 @@
+.toast {
+  position: fixed;
+  top: var(--space-lg);
+  right: var(--space-lg);
+  z-index: 1000;
+  display: flex;
+  gap: var(--space-md);
+  max-width: 28rem;
+  padding: var(--space-md) var(--space-lg);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-toast);
+  animation: slideIn 0.25s ease-out;
+}
+
+.error {
+  background: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
+  border-left: 4px solid var(--color-rust);
+}
+
+.error .message,
+.error .fieldList,
+.error .dismiss {
+  color: var(--color-error-text);
+}
+
+.success {
+  background: var(--color-olive-soft);
+  border: 1px solid #c5df7a;
+  border-left: 4px solid var(--color-olive);
+}
+
+.success .message,
+.success .dismiss {
+  color: var(--color-olive-dark);
+}
+
+.content {
+  flex: 1;
+}
+
+.message {
+  margin: 0;
+  font-weight: 600;
+}
+
+.fieldList {
+  margin: var(--space-sm) 0 0;
+  padding-left: var(--space-lg);
+  font-size: 0.9rem;
+}
+
+.dismiss {
+  flex-shrink: 0;
+  width: 1.75rem;
+  height: 1.75rem;
+  padding: 0;
+  border: none;
+  background: transparent;
+  font-size: 1.25rem;
+  line-height: 1;
+}
+
+.dismiss:hover {
+  color: var(--color-ink);
+}
+
+@keyframes slideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .toast {
+    left: var(--space-md);
+    right: var(--space-md);
+    max-width: none;
+  }
+}

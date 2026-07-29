@@ -1,0 +1,16 @@
+{
+  "name": "c1",
+  "private": true,
+  "version": "1.0.0",
+  "description": "C1 ticket system monorepo (frontend + backend)",
+  "scripts": {
+    "setup": "bash scripts/setup.sh",
+    "dev": "bash scripts/dev.sh",
+    "dev:frontend": "npm --prefix frontend run dev",
+    "dev:backend": "cd backend && ../.venv/bin/python manage.py runserver",
+    "build:frontend": "npm --prefix frontend run build",
+    "test": "npm run test:frontend && npm run test:backend",
+    "test:frontend": "npm --prefix frontend test",
+    "test:backend": "cd backend && ../.venv/bin/pytest"
+  }
+}
