@@ -1,34 +1,40 @@
 .badge {
   display: inline-block;
-  padding: 0.15rem 0.5rem;
-  font-size: 0.75rem;
+  padding: 0.2rem 0.55rem;
+  font-size: 0.6875rem;
   font-weight: 600;
   text-transform: capitalize;
-  letter-spacing: 0.02em;
-  border-radius: var(--radius-sm);
+  letter-spacing: 0.03em;
+  border-radius: var(--radius-full);
+  border: 1px solid transparent;
 }
 
 .open {
-  background: var(--color-olive-soft);
-  color: var(--color-olive-dark);
+  background: var(--color-info-soft);
+  color: #1d4ed8;
+  border-color: #bfdbfe;
 }
 
 .inProgress {
-  background: #e8e4dc;
-  color: #4a453c;
+  background: var(--color-warning-soft);
+  color: #b45309;
+  border-color: #fde68a;
 }
 
 .resolved {
-  background: #dce8e4;
-  color: #2d4a42;
+  background: var(--color-success-soft);
+  color: #047857;
+  border-color: #a7f3d0;
 }
 
 .closed {
-  background: #e0e0dc;
-  color: #4a4a48;
+  background: #f1f5f9;
+  color: #475569;
+  border-color: #e2e8f0;
 }
 
 .cancelled {
-  background: #f0e4dc;
-  color: var(--color-rust);
+  background: var(--color-error-bg);
+  color: var(--color-error-text);
+  border-color: var(--color-error-border);
 }

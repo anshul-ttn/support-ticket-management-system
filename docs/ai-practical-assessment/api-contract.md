@@ -14,6 +14,37 @@ http://127.0.0.1:8000/api/ticket/
 
 Interactive docs: `http://127.0.0.1:8000/api/docs/`
 
+Assistant base: `http://127.0.0.1:8000/api/assistant/`
+
+## Actor identity (demo authorization)
+
+Ticket endpoints under `/api/ticket/tickets/` require:
+
+```http
+X-Actor-User-Id: <integer user id>
+```
+
+Agents see tickets they created or are assigned to; managers and admins see all tickets. Hidden tickets return **404**.
+
+Mutations (`POST` / `PATCH` on create, comments, status) require `userConfirmed: true` in the JSON body.
+
+`GET /api/ticket/users/` stays open for the user switcher.
+
+## Assistant chat
+
+`POST /api/assistant/chat/`
+
+```json
+{
+  "query": "string",
+  "actorUserId": 1,
+  "sessionId": "uuid optional",
+  "ticketId": 1
+}
+```
+
+Response `data` includes `reply` and `contextUsed` (`sessionId`, `knowledgeSources`, `toolsInvoked`, `route`, `routeSource`).
+
 ## Response envelope
 
 All endpoints return this wrapper. Keys are **camelCase** on the wire.

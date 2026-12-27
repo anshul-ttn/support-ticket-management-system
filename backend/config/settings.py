@@ -13,6 +13,7 @@ https://docs.djangoproject.com/en/5.2/ref/settings/
 import os
 from pathlib import Path
 
+from corsheaders.defaults import default_headers
 from dotenv import load_dotenv
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
@@ -53,6 +54,7 @@ INSTALLED_APPS = [
     "rest_framework",
     "drf_spectacular",
     "ticket",
+    "assistant",
 ]
 
 MIDDLEWARE = [
@@ -173,3 +175,39 @@ CORS_ALLOWED_ORIGINS = [
     ).split(",")
     if origin.strip()
 ]
+
+CORS_ALLOW_HEADERS = (
+    *default_headers,
+    "x-actor-user-id",
+)
+
+MONOREPO_ROOT = BASE_DIR.parent
+
+# --- Assistant / Gemini / RAG ---
+GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY", "")
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
+GEMINI_EMBEDDING_MODEL = os.environ.get(
+    "GEMINI_EMBEDDING_MODEL", "gemini-embedding-001"
+)
+
+_rag_kb = os.environ.get("RAG_KB_PATH", "../data/support_assistant_rag_knowledge_base")
+_rag_kb_path = Path(_rag_kb)
+if not _rag_kb_path.is_absolute():
+    _rag_kb_path = (BASE_DIR / _rag_kb).resolve()
+RAG_KB_PATH = _rag_kb_path
+
+_chroma = os.environ.get("CHROMA_PERSIST_DIR", ".chroma")
+_chroma_path = Path(_chroma)
+if not _chroma_path.is_absolute():
+    _chroma_path = BASE_DIR / _chroma
+CHROMA_PERSIST_DIR = _chroma_path
+
+RAG_EMBED_BATCH_SIZE = int(os.environ.get("RAG_EMBED_BATCH_SIZE", "32"))
+RAG_MIN_SIMILARITY = float(os.environ.get("RAG_MIN_SIMILARITY", "0.35"))
+RAG_TOP_K = int(os.environ.get("RAG_TOP_K", "4"))
+ASSISTANT_LLM_ROUTING = os.environ.get(
+    "ASSISTANT_LLM_ROUTING", "true"
+).lower() in ("true", "1", "yes")
+ASSISTANT_MAX_TOOL_ROUNDS = int(os.environ.get("ASSISTANT_MAX_TOOL_ROUNDS", "5"))
+
+ACTOR_USER_HEADER = "HTTP_X_ACTOR_USER_ID"

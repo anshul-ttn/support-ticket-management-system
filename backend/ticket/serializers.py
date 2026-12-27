@@ -34,14 +34,33 @@ class TicketSerializer(serializers.ModelSerializer):
 
 
 class TicketCreateSerializer(serializers.ModelSerializer):
+    user_confirmed = serializers.BooleanField(default=True, write_only=True)
+
     class Meta:
         model = Ticket
-        fields = ["title", "description", "priority", "assigned_to", "created_by"]
+        fields = [
+            "title",
+            "description",
+            "priority",
+            "assigned_to",
+            "created_by",
+            "user_confirmed",
+        ]
 
     def validate(self, attrs):
         if "status" in self.initial_data:
             raise serializers.ValidationError(
                 {"status": "Status cannot be set on create."}
+            )
+        if not attrs.pop("user_confirmed", True):
+            raise serializers.ValidationError(
+                {"userConfirmed": ["Explicit confirmation is required."]}
+            )
+        actor = self.context.get("actor")
+        created_by = attrs.get("created_by")
+        if actor and created_by and actor.id != created_by.id:
+            raise serializers.ValidationError(
+                {"createdBy": ["Must match the acting user."]}
             )
         return attrs
 
@@ -64,6 +83,15 @@ class TicketUpdateSerializer(serializers.ModelSerializer):
 
 class TicketStatusSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=TicketStatus.choices)
+    user_confirmed = serializers.BooleanField(default=True)
+
+    def validate(self, attrs):
+        if not attrs.get("user_confirmed", True):
+            raise serializers.ValidationError(
+                {"userConfirmed": ["Explicit confirmation is required."]}
+            )
+        attrs.pop("user_confirmed", None)
+        return attrs
 
     def update(self, instance, validated_data):
         new_status = validated_data["status"]
@@ -84,9 +112,11 @@ class CommentSerializer(serializers.ModelSerializer):
 
 
 class CommentCreateSerializer(serializers.ModelSerializer):
+    user_confirmed = serializers.BooleanField(default=True, write_only=True)
+
     class Meta:
         model = Comment
-        fields = ["message", "created_by"]
+        fields = ["message", "created_by", "user_confirmed"]
 
     def validate_message(self, value):
         value = value.strip()
@@ -104,6 +134,16 @@ class CommentCreateSerializer(serializers.ModelSerializer):
                         )
                     }
                 )
+        if not attrs.pop("user_confirmed", True):
+            raise serializers.ValidationError(
+                {"userConfirmed": ["Explicit confirmation is required."]}
+            )
+        actor = self.context.get("actor")
+        created_by = attrs.get("created_by")
+        if actor and created_by and actor.id != created_by.id:
+            raise serializers.ValidationError(
+                {"createdBy": ["Must match the acting user."]}
+            )
         return attrs
 
     def create(self, validated_data):

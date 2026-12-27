@@ -1,5 +1,13 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { listUsers } from '../api/client';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
+import { listUsers, setApiActorUserId } from '../api/client';
 
 const STORAGE_KEY = 'c1-current-user-id';
 
@@ -47,20 +55,31 @@ export function CurrentUserProvider({ children }) {
     }
     const exists = users.some((user) => user.id === currentUserId);
     if (!exists) {
-      setCurrentUserIdState(users[0].id);
-      localStorage.setItem(STORAGE_KEY, String(users[0].id));
+      const defaultId = users[0].id;
+      setCurrentUserIdState(defaultId);
+      localStorage.setItem(STORAGE_KEY, String(defaultId));
+      setApiActorUserId(defaultId);
     }
   }, [users, currentUserId]);
 
   const setCurrentUserId = useCallback((id) => {
     setCurrentUserIdState(id);
     localStorage.setItem(STORAGE_KEY, String(id));
+    setApiActorUserId(id);
   }, []);
 
   const currentUser = useMemo(
     () => users.find((user) => user.id === currentUserId) ?? null,
     [users, currentUserId],
   );
+
+  // Sync before child useEffects run (parent effects run after children).
+  const syncedActorIdRef = useRef(null);
+  const actorId = currentUser?.id ?? null;
+  if (syncedActorIdRef.current !== actorId) {
+    syncedActorIdRef.current = actorId;
+    setApiActorUserId(actorId);
+  }
 
   const value = useMemo(
     () => ({

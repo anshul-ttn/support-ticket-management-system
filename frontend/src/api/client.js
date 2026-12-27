@@ -1,9 +1,21 @@
 import { ApiError, parseApiError } from '../utils/parseApiError';
 
 const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'http://127.0.0.1:8000';
+const ACTOR_HEADER = 'X-Actor-User-Id';
+
+let actorUserId = null;
+
+/** Set the demo user id sent as X-Actor-User-Id on ticket API calls. */
+export function setApiActorUserId(id) {
+  actorUserId = id ?? null;
+}
 
 function buildUrl(path) {
   return `${API_BASE_URL.replace(/\/$/, '')}${path}`;
+}
+
+function needsActorHeader(path) {
+  return path.startsWith('/api/ticket/tickets');
 }
 
 async function parseJsonResponse(response) {
@@ -28,6 +40,17 @@ async function request(path, options = {}) {
       ...headers,
     },
   };
+
+  if (needsActorHeader(path)) {
+    if (actorUserId == null) {
+      throw new ApiError(
+        'No demo user selected. Wait for users to load or pick a user in the switcher.',
+        { detail: 'Missing X-Actor-User-Id header.' },
+        400,
+      );
+    }
+    fetchOptions.headers[ACTOR_HEADER] = String(actorUserId);
+  }
 
   if (body !== undefined) {
     fetchOptions.headers['Content-Type'] = 'application/json';
@@ -71,17 +94,20 @@ export async function getTicket(id) {
 }
 
 export async function createTicket(payload) {
-  return request('/api/ticket/tickets/', { method: 'POST', body: payload });
+  return request('/api/ticket/tickets/', {
+    method: 'POST',
+    body: { userConfirmed: true, ...payload },
+  });
 }
 
 export async function updateTicket(id, payload) {
   return request(`/api/ticket/tickets/${id}/`, { method: 'PATCH', body: payload });
 }
 
-export async function changeStatus(id, status) {
+export async function changeStatus(id, statusValue) {
   return request(`/api/ticket/tickets/${id}/status/`, {
     method: 'PATCH',
-    body: { status },
+    body: { status: statusValue, userConfirmed: true },
   });
 }
 
@@ -92,16 +118,21 @@ export async function listComments(ticketId) {
 export async function addComment(ticketId, payload) {
   return request(`/api/ticket/tickets/${ticketId}/comments/`, {
     method: 'POST',
-    body: payload,
+    body: { userConfirmed: true, ...payload },
   });
+}
+
+export async function postAssistantChat(body) {
+  return request('/api/assistant/chat/', { method: 'POST', body });
 }
 
 export async function exportTicketsCsv(createdBy) {
   const url = buildUrl(`/api/ticket/tickets/export/?createdBy=${createdBy}`);
-  // Success returns CSV; validation failures return the JSON envelope.
-  const response = await fetch(url, {
-    headers: { Accept: 'text/csv, application/json' },
-  });
+  const headers = { Accept: 'text/csv, application/json' };
+  if (actorUserId != null) {
+    headers[ACTOR_HEADER] = String(actorUserId);
+  }
+  const response = await fetch(url, { headers });
 
   if (!response.ok) {
     const json = await parseJsonResponse(response);

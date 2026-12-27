@@ -10,6 +10,7 @@ import {
 import StatusBadge from '../components/StatusBadge';
 import { useCurrentUser } from '../context/CurrentUserContext';
 import { useErrorToast } from '../components/ErrorToast';
+import { initialsFromName } from '../utils/initials';
 import {
   formatDateTime,
   formatPriorityLabel,
@@ -22,7 +23,7 @@ const PRIORITIES = ['low', 'medium', 'high'];
 
 export default function TicketDetail() {
   const { id } = useParams();
-  const { currentUser, users } = useCurrentUser();
+  const { currentUser, users, loading: usersLoading } = useCurrentUser();
   const { showError, showSuccess } = useErrorToast();
 
   const [ticket, setTicket] = useState(null);
@@ -41,6 +42,9 @@ export default function TicketDetail() {
   });
 
   const loadData = useCallback(async () => {
+    if (!currentUser) {
+      return;
+    }
     setLoading(true);
     try {
       const [ticketData, commentsData] = await Promise.all([
@@ -61,11 +65,15 @@ export default function TicketDetail() {
     } finally {
       setLoading(false);
     }
-  }, [id, showError]);
+  }, [id, showError, currentUser]);
 
   useEffect(() => {
+    if (usersLoading || !currentUser) {
+      setLoading(usersLoading);
+      return;
+    }
     loadData();
-  }, [loadData]);
+  }, [loadData, currentUser, usersLoading]);
 
   function updateField(field, value) {
     setForm((prev) => ({ ...prev, [field]: value }));
@@ -139,9 +147,11 @@ export default function TicketDetail() {
 
   if (!ticket) {
     return (
-      <div>
+      <div className={styles.notFound}>
         <p className={styles.status}>Ticket not found.</p>
-        <Link to="/">← Back to list</Link>
+        <Link to="/" className={styles.backLink}>
+          ← Back to tickets
+        </Link>
       </div>
     );
   }
@@ -151,24 +161,22 @@ export default function TicketDetail() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <div>
-          <Link to="/" className={styles.backLink}>
-            ← All tickets
-          </Link>
-          <h1 className={styles.title}>{ticket.title}</h1>
-          <div className={styles.meta}>
-            <StatusBadge status={ticket.status} />
-            <span>#{ticket.id}</span>
-            <span>Created {formatDateTime(ticket.createdAt)}</span>
-            <span>by {ticket.createdBy?.name}</span>
-          </div>
+      <header className={styles.pageHeader}>
+        <Link to="/" className={styles.backLink}>
+          ← All tickets
+        </Link>
+        <h1 className={styles.title}>{ticket.title}</h1>
+        <div className={styles.meta}>
+          <StatusBadge status={ticket.status} />
+          <span className={styles.metaId}>#{ticket.id}</span>
+          <span>Created {formatDateTime(ticket.createdAt)}</span>
+          <span>by {ticket.createdBy?.name}</span>
         </div>
-      </div>
+      </header>
 
       <div className={styles.grid}>
-        <section className={styles.section}>
-          <h2 className={styles.sectionTitle}>Details</h2>
+        <section className={styles.card}>
+          <h2 className={styles.sectionTitle}>Ticket properties</h2>
           <form className={styles.form} onSubmit={handleSave}>
             <label className={styles.field}>
               <span className={styles.label}>Title</span>
@@ -246,45 +254,56 @@ export default function TicketDetail() {
           </form>
         </section>
 
-        <aside className={styles.aside}>
-          <section className={styles.section}>
-            <h2 className={styles.sectionTitle}>Comments</h2>
-            {comments.length === 0 ? (
-              <p className={styles.emptyComments}>No comments yet.</p>
-            ) : (
-              <ul className={styles.commentList}>
-                {comments.map((comment) => (
-                  <li key={comment.id} className={styles.comment}>
-                    <div className={styles.commentMeta}>
-                      <strong>{comment.createdBy?.name}</strong>
-                      <span>{formatDateTime(comment.createdAt)}</span>
+        <section className={styles.card}>
+          <h2 className={styles.sectionTitle}>Activity</h2>
+          {comments.length === 0 ? (
+            <p className={styles.emptyComments}>No comments yet. Start the conversation.</p>
+          ) : (
+            <ul className={styles.timeline}>
+              {comments.map((comment) => {
+                const author = comment.createdBy?.name ?? 'Unknown';
+                return (
+                  <li key={comment.id} className={styles.timelineItem}>
+                    <span className={styles.timelineDot} aria-hidden />
+                    <div className={styles.commentCard}>
+                      <div className={styles.commentHeader}>
+                        <span className={styles.commentAvatar} aria-hidden>
+                          {initialsFromName(author)}
+                        </span>
+                        <div>
+                          <strong className={styles.commentAuthor}>{author}</strong>
+                          <span className={styles.commentTime}>
+                            {formatDateTime(comment.createdAt)}
+                          </span>
+                        </div>
+                      </div>
+                      <p className={styles.commentBody}>{comment.message}</p>
                     </div>
-                    <p>{comment.message}</p>
                   </li>
-                ))}
-              </ul>
-            )}
+                );
+              })}
+            </ul>
+          )}
 
-            <form className={styles.commentForm} onSubmit={handleAddComment}>
-              <label className={styles.field}>
-                <span className={styles.label}>Add comment</span>
-                <textarea
-                  rows={3}
-                  value={commentText}
-                  onChange={(event) => setCommentText(event.target.value)}
-                  placeholder="Write an update…"
-                />
-              </label>
-              <button
-                type="submit"
-                className={styles.saveButton}
-                disabled={commentSubmitting || !commentText.trim()}
-              >
-                {commentSubmitting ? 'Posting…' : 'Post comment'}
-              </button>
-            </form>
-          </section>
-        </aside>
+          <form className={styles.commentForm} onSubmit={handleAddComment}>
+            <label className={styles.field}>
+              <span className={styles.label}>Add comment</span>
+              <textarea
+                rows={3}
+                value={commentText}
+                onChange={(event) => setCommentText(event.target.value)}
+                placeholder="Write an update for the team or customer…"
+              />
+            </label>
+            <button
+              type="submit"
+              className={styles.saveButton}
+              disabled={commentSubmitting || !commentText.trim()}
+            >
+              {commentSubmitting ? 'Posting…' : 'Post comment'}
+            </button>
+          </form>
+        </section>
       </div>
     </div>
   );

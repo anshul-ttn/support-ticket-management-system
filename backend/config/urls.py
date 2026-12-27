@@ -37,4 +37,5 @@ urlpatterns = [
         name="redoc",
     ),
     path("api/ticket/", include("ticket.urls")),
+    path("api/assistant/", include("assistant.urls")),
 ]

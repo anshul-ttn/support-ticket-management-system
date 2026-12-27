@@ -9,6 +9,12 @@ Dates use ISO 8601 (`YYYY-MM-DD`).
 
 ### Added
 
+- **C2 support assistant**: `assistant` app with LangGraph orchestration, Gemini LLM + **Gemini embeddings** (`gemini-embedding-001`) into ChromaDB, conversation sessions, `POST /api/assistant/chat/`.
+- MCP stdio ticket tools (`python manage.py run_ticket_mcp_server`) sharing `ticket/operations.py`.
+- Ticket **actor authorization** via `X-Actor-User-Id` and `userConfirmed` on mutations.
+- RAG ingest command: `python manage.py ingest_rag_knowledge_base`.
+- Frontend `AssistantPanel` and API client actor header support.
+
 - CORS via **django-cors-headers**, origins from `DJANGO_CORS_ALLOWED_ORIGINS` (default Vite: `http://localhost:5173`, `http://127.0.0.1:5173`).
 - Project `README.md` with setup, API overview, response contract, and docs links.
 - `.env` / `.env.example` for local Django settings (`DJANGO_SECRET_KEY`, `DJANGO_DEBUG`, `DJANGO_ALLOWED_HOSTS`, `DJANGO_DB_NAME`, `DJANGO_CORS_ALLOWED_ORIGINS`) loaded via **python-dotenv**.
@@ -37,6 +43,8 @@ Dates use ISO 8601 (`YYYY-MM-DD`).
 
 ### Changed
 
+- `README.md`: documented Aria assistant architecture, setup, API, demo flows with screenshots, and troubleshooting.
+- Default `GEMINI_MODEL` to `gemini-3.8-flash` (`gemini-2.0-flash` retired by the Gemini API).
 - `AGENTS.md`: require `@extend_schema` / `@extend_schema_view` on every DRF API endpoint (existing and new).
 - `REST_FRAMEWORK` defaults wired for Spectacular schema, camelCase parsers/renderer, and envelope exception handling.
 - `SPECTACULAR_SETTINGS` post-processing hook for camelCase field names in the OpenAPI schema.
