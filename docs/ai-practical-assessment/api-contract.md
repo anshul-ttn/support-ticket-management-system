@@ -171,5 +171,6 @@ Returns a CSV file (not JSON envelope) with columns for ticket fields.
 
 - [`data-model.md`](data-model.md)
 - [`design-notes.md`](design-notes.md)
-- [`../../backend/README.md`](../../backend/README.md)
+- [`../../README.md#backend`](../../README.md#backend)
+- [`../../README.md#aria-assistant`](../../README.md#aria-assistant)
 - [`../../backend/ticket/views.py`](../../backend/ticket/views.py)

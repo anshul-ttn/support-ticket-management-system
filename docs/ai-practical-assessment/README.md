@@ -61,6 +61,7 @@ See the root [`README.md`](../../README.md) for full setup steps.
 
 ## Related files
 
-- Root monorepo: [`../../README.md`](../../README.md)
-- Frontend: [`../../frontend/README.md`](../../frontend/README.md)
-- Backend: [`../../backend/README.md`](../../backend/README.md)
+- Root monorepo (setup, frontend, backend, Aria): [`../../README.md`](../../README.md)
+- Frontend section: [`../../README.md#frontend`](../../README.md#frontend)
+- Backend section: [`../../README.md#backend`](../../README.md#backend)
+- Aria section: [`../../README.md#aria-assistant`](../../README.md#aria-assistant)
