@@ -204,6 +204,14 @@ Error:
 - Do not commit the virtualenv, SQLite DB, or secrets.
 - Commit only when explicitly asked.
 
+## Assistant (C2)
+
+- Python deps include `google-genai`, `langgraph`, `chromadb`, `mcp`, `langchain-core`, `langchain-text-splitters` (no local embedding stack).
+- Set `GEMINI_API_KEY`, `GEMINI_MODEL` (default `gemini-3.8-flash`), `GEMINI_EMBEDDING_MODEL` (default `gemini-embedding-001`) in `.env`.
+- Ingest KB: `python manage.py ingest_rag_knowledge_base` (reads monorepo `data/support_assistant_rag_knowledge_base/`).
+- MCP: `python manage.py run_ticket_mcp_server` (stdio; each tool requires `actor_user_id`).
+- Chroma data lives under `backend/.chroma/` (gitignored).
+
 ## Extending conventions
 
 When introducing a lasting pattern (auth, app layout, API versioning, env config, CI, etc.), document it here in a short, actionable section so future work stays consistent.

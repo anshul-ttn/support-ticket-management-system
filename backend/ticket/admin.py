@@ -20,4 +20,4 @@ class TicketAdmin(admin.ModelAdmin):
 @admin.register(Comment)
 class CommentAdmin(admin.ModelAdmin):
     list_display = ("ticket", "created_by", "created_at")
-    search_fields = ("message", "id")
+    search_fields = ("message")

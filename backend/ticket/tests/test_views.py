@@ -1,15 +1,8 @@
 import pytest
 from rest_framework import status
-from rest_framework.test import APIClient
-
 from ticket.models import Ticket, TicketPriority, TicketStatus, User, UserRole
 
 TICKETS_URL = "/api/ticket/tickets/"
-
-
-@pytest.fixture
-def api_client():
-    return APIClient()
 
 
 @pytest.fixture
@@ -49,9 +42,9 @@ def _assert_envelope(body, *, success):
 @pytest.mark.django_db
 class TestCreateTicket:
     def test_create_ticket_returns_201_with_envelope_and_camel_case(
-        self, api_client, creator, assignee
+        self, actor_client, creator, assignee
     ):
-        response = api_client.post(
+        response = actor_client.post(
             TICKETS_URL,
             {
                 "title": "New issue",
@@ -59,6 +52,7 @@ class TestCreateTicket:
                 "priority": "high",
                 "assignedTo": assignee.id,
                 "createdBy": creator.id,
+                "userConfirmed": True,
             },
             format="json",
         )
@@ -76,8 +70,8 @@ class TestCreateTicket:
         assert "createdAt" in data
         assert "updatedAt" in data
 
-    def test_create_requires_title(self, api_client, creator):
-        response = api_client.post(
+    def test_create_requires_title(self, actor_client, creator):
+        response = actor_client.post(
             TICKETS_URL,
             {"createdBy": creator.id},
             format="json",
@@ -88,8 +82,8 @@ class TestCreateTicket:
         _assert_envelope(body, success=False)
         assert "title" in body["errors"]
 
-    def test_create_rejects_invalid_created_by(self, api_client):
-        response = api_client.post(
+    def test_create_rejects_invalid_created_by(self, actor_client):
+        response = actor_client.post(
             TICKETS_URL,
             {"title": "Test", "createdBy": 9999},
             format="json",
@@ -100,8 +94,8 @@ class TestCreateTicket:
         _assert_envelope(body, success=False)
         assert "createdBy" in body["errors"]
 
-    def test_create_rejects_status_field(self, api_client, creator):
-        response = api_client.post(
+    def test_create_rejects_status_field(self, actor_client, creator):
+        response = actor_client.post(
             TICKETS_URL,
             {
                 "title": "Test",
@@ -119,8 +113,8 @@ class TestCreateTicket:
 
 @pytest.mark.django_db
 class TestListTickets:
-    def test_list_returns_enveloped_array(self, api_client, ticket):
-        response = api_client.get(TICKETS_URL)
+    def test_list_returns_enveloped_array(self, actor_client, ticket):
+        response = actor_client.get(TICKETS_URL)
 
         assert response.status_code == status.HTTP_200_OK
         body = response.json()
@@ -133,8 +127,8 @@ class TestListTickets:
 
 @pytest.mark.django_db
 class TestRetrieveTicket:
-    def test_retrieve_returns_ticket_detail(self, api_client, ticket):
-        response = api_client.get(f"{TICKETS_URL}{ticket.id}/")
+    def test_retrieve_returns_ticket_detail(self, actor_client, ticket):
+        response = actor_client.get(f"{TICKETS_URL}{ticket.id}/")
 
         assert response.status_code == status.HTTP_200_OK
         body = response.json()
@@ -142,8 +136,8 @@ class TestRetrieveTicket:
         assert body["data"]["id"] == ticket.id
         assert body["data"]["title"] == ticket.title
 
-    def test_retrieve_missing_ticket_returns_404(self, api_client):
-        response = api_client.get(f"{TICKETS_URL}9999/")
+    def test_retrieve_missing_ticket_returns_404(self, actor_client):
+        response = actor_client.get(f"{TICKETS_URL}9999/")
 
         assert response.status_code == status.HTTP_404_NOT_FOUND
         body = response.json()
@@ -152,8 +146,8 @@ class TestRetrieveTicket:
 
 @pytest.mark.django_db
 class TestUpdateTicket:
-    def test_patch_updates_fields(self, api_client, ticket, assignee):
-        response = api_client.patch(
+    def test_patch_updates_fields(self, actor_client, ticket, assignee):
+        response = actor_client.patch(
             f"{TICKETS_URL}{ticket.id}/",
             {
                 "title": "Updated title",
@@ -171,10 +165,10 @@ class TestUpdateTicket:
         assert data["priority"] == TicketPriority.LOW
         assert data["assignedTo"]["id"] == assignee.id
 
-    def test_patch_rejects_status_field(self, api_client, ticket):
-        response = api_client.patch(
+    def test_patch_rejects_status_field(self, actor_client, ticket):
+        response = actor_client.patch(
             f"{TICKETS_URL}{ticket.id}/",
-            {"status": TicketStatus.IN_PROGRESS},
+            {"status": TicketStatus.IN_PROGRESS, "userConfirmed": True},
             format="json",
         )
 
@@ -183,11 +177,11 @@ class TestUpdateTicket:
         _assert_envelope(body, success=False)
         assert "status" in body["errors"]
 
-    def test_patch_can_clear_assignee(self, api_client, ticket, assignee):
+    def test_patch_can_clear_assignee(self, actor_client, ticket, assignee):
         ticket.assigned_to = assignee
         ticket.save()
 
-        response = api_client.patch(
+        response = actor_client.patch(
             f"{TICKETS_URL}{ticket.id}/",
             {"assignedTo": None},
             format="json",
@@ -199,10 +193,10 @@ class TestUpdateTicket:
 
 @pytest.mark.django_db
 class TestChangeTicketStatus:
-    def test_allowed_transition(self, api_client, ticket):
-        response = api_client.patch(
+    def test_allowed_transition(self, actor_client, ticket):
+        response = actor_client.patch(
             f"{TICKETS_URL}{ticket.id}/status/",
-            {"status": TicketStatus.IN_PROGRESS},
+            {"status": TicketStatus.IN_PROGRESS, "userConfirmed": True},
             format="json",
         )
 
@@ -221,24 +215,24 @@ class TestChangeTicketStatus:
         ],
     )
     def test_other_allowed_transitions(
-        self, api_client, creator, current, new
+        self, actor_client, creator, current, new
     ):
         ticket = Ticket.objects.create(
             title="Status flow",
             created_by=creator,
             status=current,
         )
-        response = api_client.patch(
+        response = actor_client.patch(
             f"{TICKETS_URL}{ticket.id}/status/",
-            {"status": new},
+            {"status": new, "userConfirmed": True},
             format="json",
         )
 
         assert response.status_code == status.HTTP_200_OK
         assert response.json()["data"]["status"] == new
 
-    def test_disallowed_transition_returns_400(self, api_client, ticket):
-        response = api_client.patch(
+    def test_disallowed_transition_returns_400(self, actor_client, ticket):
+        response = actor_client.patch(
             f"{TICKETS_URL}{ticket.id}/status/",
             {"status": TicketStatus.CLOSED},
             format="json",

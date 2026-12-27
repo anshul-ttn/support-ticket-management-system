@@ -56,73 +56,78 @@ export default function TicketCreate() {
 
   return (
     <div className={styles.page}>
-      <div className={styles.header}>
-        <h1 className={styles.title}>New ticket</h1>
-        <Link to="/" className={styles.backLink}>
-          ← Back to list
-        </Link>
+      <header className={styles.pageHeader}>
+        <div>
+          <Link to="/" className={styles.backLink}>
+            ← All tickets
+          </Link>
+          <h1 className={styles.title}>New ticket</h1>
+          <p className={styles.subtitle}>Submit a new support request</p>
+        </div>
+      </header>
+
+      <div className={styles.card}>
+        <form className={styles.form} onSubmit={handleSubmit}>
+          <label className={styles.field}>
+            <span className={styles.label}>Title</span>
+            <input
+              type="text"
+              required
+              maxLength={255}
+              value={form.title}
+              onChange={(event) => updateField('title', event.target.value)}
+              placeholder="Brief summary of the issue"
+            />
+          </label>
+
+          <label className={styles.field}>
+            <span className={styles.label}>Description</span>
+            <textarea
+              rows={5}
+              value={form.description}
+              onChange={(event) => updateField('description', event.target.value)}
+              placeholder="Steps to reproduce, context, or notes"
+            />
+          </label>
+
+          <div className={styles.row}>
+            <label className={styles.field}>
+              <span className={styles.label}>Priority</span>
+              <select
+                value={form.priority}
+                onChange={(event) => updateField('priority', event.target.value)}
+              >
+                {PRIORITIES.map((priority) => (
+                  <option key={priority} value={priority}>
+                    {priority.charAt(0).toUpperCase() + priority.slice(1)}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label className={styles.field}>
+              <span className={styles.label}>Assign to</span>
+              <select
+                value={form.assignedTo}
+                onChange={(event) => updateField('assignedTo', event.target.value)}
+              >
+                <option value="">Unassigned</option>
+                {users.map((user) => (
+                  <option key={user.id} value={user.id}>
+                    {user.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+          </div>
+
+          <div className={styles.actions}>
+            <button type="submit" className={styles.submit} disabled={submitting}>
+              {submitting ? 'Creating…' : 'Create ticket'}
+            </button>
+          </div>
+        </form>
       </div>
-
-      <form className={styles.form} onSubmit={handleSubmit}>
-        <label className={styles.field}>
-          <span className={styles.label}>Title</span>
-          <input
-            type="text"
-            required
-            maxLength={255}
-            value={form.title}
-            onChange={(event) => updateField('title', event.target.value)}
-            placeholder="Brief summary of the issue"
-          />
-        </label>
-
-        <label className={styles.field}>
-          <span className={styles.label}>Description</span>
-          <textarea
-            rows={5}
-            value={form.description}
-            onChange={(event) => updateField('description', event.target.value)}
-            placeholder="Steps to reproduce, context, or notes"
-          />
-        </label>
-
-        <div className={styles.row}>
-          <label className={styles.field}>
-            <span className={styles.label}>Priority</span>
-            <select
-              value={form.priority}
-              onChange={(event) => updateField('priority', event.target.value)}
-            >
-              {PRIORITIES.map((priority) => (
-                <option key={priority} value={priority}>
-                  {priority.charAt(0).toUpperCase() + priority.slice(1)}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          <label className={styles.field}>
-            <span className={styles.label}>Assign to</span>
-            <select
-              value={form.assignedTo}
-              onChange={(event) => updateField('assignedTo', event.target.value)}
-            >
-              <option value="">Unassigned</option>
-              {users.map((user) => (
-                <option key={user.id} value={user.id}>
-                  {user.name}
-                </option>
-              ))}
-            </select>
-          </label>
-        </div>
-
-        <div className={styles.actions}>
-          <button type="submit" className={styles.submit} disabled={submitting}>
-            {submitting ? 'Creating…' : 'Create ticket'}
-          </button>
-        </div>
-      </form>
     </div>
   );
 }

@@ -1,27 +1,45 @@
 .page {
-  max-width: 40rem;
-}
-
-.header {
+  max-width: 42rem;
+  margin: 0 auto;
   display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: var(--space-md);
-  margin-bottom: var(--space-xl);
+  flex-direction: column;
+  gap: var(--space-lg);
 }
 
-.title {
-  font-size: 2rem;
+.pageHeader {
+  margin-bottom: var(--space-xs);
 }
 
 .backLink {
-  font-size: 0.9rem;
+  display: inline-block;
+  margin-bottom: var(--space-sm);
+  font-size: 0.875rem;
+  font-weight: 500;
   color: var(--color-ink-muted);
   text-decoration: none;
 }
 
 .backLink:hover {
-  color: var(--color-olive-dark);
+  color: var(--color-primary);
+}
+
+.title {
+  font-size: 1.75rem;
+  margin-bottom: var(--space-xs);
+}
+
+.subtitle {
+  margin: 0;
+  font-size: 0.9375rem;
+  color: var(--color-ink-muted);
+}
+
+.card {
+  padding: var(--space-xl);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-sm);
 }
 
 .form {
@@ -37,7 +55,7 @@
 }
 
 .label {
-  font-size: 0.8rem;
+  font-size: 0.75rem;
   font-weight: 600;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -49,16 +67,17 @@
 .field textarea {
   padding: 0.6rem 0.75rem;
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-sm);
-  background: rgba(255, 255, 255, 0.5);
+  border-radius: var(--radius-md);
+  background: var(--color-surface);
   color: var(--color-ink);
 }
 
 .field input:focus,
 .field select:focus,
 .field textarea:focus {
-  border-color: var(--color-olive);
+  border-color: var(--color-primary);
   outline: none;
+  box-shadow: 0 0 0 3px var(--color-primary-soft);
 }
 
 .row {
@@ -74,14 +93,14 @@
 .submit {
   padding: 0.65rem 1.25rem;
   border: none;
-  border-radius: var(--radius-sm);
-  background: var(--color-olive);
-  color: var(--color-paper);
+  border-radius: var(--radius-md);
+  background: var(--color-primary);
+  color: #fff;
   font-weight: 600;
 }
 
 .submit:hover:not(:disabled) {
-  background: var(--color-olive-dark);
+  background: var(--color-primary-hover);
 }
 
 .submit:disabled {
@@ -92,5 +111,9 @@
 @media (max-width: 640px) {
   .row {
     grid-template-columns: 1fr;
+  }
+
+  .card {
+    padding: var(--space-lg);
   }
 }

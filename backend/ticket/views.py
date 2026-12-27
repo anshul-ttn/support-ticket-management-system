@@ -1,3 +1,4 @@
+from django.db.models import Q
 from django.http import HttpResponse
 from drf_spectacular.utils import OpenApiParameter, OpenApiResponse, extend_schema, extend_schema_view
 from drf_spectacular.types import OpenApiTypes
@@ -7,8 +8,11 @@ from rest_framework.exceptions import NotFound, ValidationError
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from ticket import authz
+from ticket.authentication import ActorUserAuthentication
 from ticket.export import build_tickets_csv
 from ticket.models import Comment, Ticket, User
+from ticket.permissions import HasActorUser
 from ticket.serializers import (
     CommentCreateSerializer,
     CommentSerializer,
@@ -33,6 +37,7 @@ class UserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     queryset = User.objects.all()
     serializer_class = UserBriefSerializer
     permission_classes = [AllowAny]
+    authentication_classes = []
     http_method_names = ["get", "head", "options"]
 
 
@@ -40,6 +45,20 @@ class UserViewSet(mixins.ListModelMixin, viewsets.GenericViewSet):
     list=extend_schema(
         tags=["ticket"],
         summary="List tickets",
+        parameters=[
+            OpenApiParameter(
+                name="X-Actor-User-Id",
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.HEADER,
+                required=True,
+            ),
+            OpenApiParameter(
+                name="search",
+                type=OpenApiTypes.STR,
+                location=OpenApiParameter.QUERY,
+                required=False,
+            ),
+        ],
         responses={200: TicketSerializer(many=True)},
     ),
     retrieve=extend_schema(
@@ -77,9 +96,27 @@ class TicketViewSet(
     mixins.UpdateModelMixin,
     viewsets.GenericViewSet,
 ):
-    queryset = Ticket.objects.select_related("assigned_to", "created_by")
-    permission_classes = [AllowAny]
+    serializer_class = TicketSerializer
+    authentication_classes = [ActorUserAuthentication]
+    permission_classes = [HasActorUser]
     http_method_names = ["get", "post", "patch", "head", "options"]
+
+    def get_queryset(self):
+        actor = self.request.actor
+        qs = authz.tickets_visible_to(actor).select_related(
+            "assigned_to", "created_by"
+        )
+        search = self.request.query_params.get("search")
+        if search:
+            qs = qs.filter(
+                Q(title__icontains=search) | Q(description__icontains=search)
+            )
+        return qs.order_by("-created_at")
+
+    def get_serializer_context(self):
+        ctx = super().get_serializer_context()
+        ctx["actor"] = getattr(self.request, "actor", None)
+        return ctx
 
     def get_serializer_class(self):
         if self.action == "create":
@@ -101,6 +138,7 @@ class TicketViewSet(
 
     def partial_update(self, request, *args, **kwargs):
         instance = self.get_object()
+        authz.assert_can_patch_fields(request.actor, instance)
         serializer = self.get_serializer(instance, data=request.data, partial=True)
         serializer.is_valid(raise_exception=True)
         ticket = serializer.save()
@@ -156,7 +194,7 @@ class TicketViewSet(
 
         serializer = CommentCreateSerializer(
             data=request.data,
-            context={"ticket": ticket},
+            context={"ticket": ticket, "actor": request.actor},
         )
         serializer.is_valid(raise_exception=True)
         comment = serializer.save()
@@ -187,6 +225,7 @@ class TicketViewSet(
         user_id = self._get_created_by_param(request)
         if not User.objects.filter(pk=user_id).exists():
             raise NotFound(detail="User not found.")
+        authz.assert_export_actor(request.actor, user_id)
 
         tickets = (
             Ticket.objects.filter(created_by_id=user_id)
